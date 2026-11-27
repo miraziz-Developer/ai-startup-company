@@ -1,0 +1,13 @@
+# DECISIONS
+- 2026-11-27: Dastlabki 4 paket va narxlar COMPANY.md da belgilandi.
+- 2026-11-27: Limit maslahati TEZLASHTIR -> Sales agentga lead ro'yxati va outreach vazifasi berildi (1 parallel agent).
+- 2026-11-27: Ishlar ketma-ket (limit: 1 parallel agent): MIR-3 Sales -> MIR-4 Account Manager -> MIR-5 Designer -> MIR-6 Marketing (blokerlar orqali).
+- 2026-11-27: "Board: kerakli ishlar" = MIR-7 (secret MIRAI_PAYMENT_DETAILS, Telegram/Instagram akkaunt, narx tasdig'i, yuridik maqom).
+- 2026-11-27: Taklif va shartnoma shablonlari (uz/ru) tayyor: studio/mirai/templates/. Rekvizitlar [BOARD SECRET]; shartnoma yuridik shartlari board tasdig'ini kutadi.
+- 2026-11-27: Brend v1 tayyor: studio/mirai/brand/ (Ink #0B1020, Indigo #6366F1, Cyan #22D3EE; Space Grotesk+Inter)
+- 2026-11-27: Marketing 2 haftalik reja + 10 post tayyor: marketing/content-plan.md (e'lon qilinmagan, board tasdig'i kerak).
+- 2026-11-27: MIR-3..6 bajarildi. Navbat zanjiri (1 agent bir vaqtda): MIR-8 Sales lead tekshiruv -> MIR-9 Developer MirAI landing -> MIR-10 Quality review. Backlog: MIR-11 demo order bot.
+- 2026-11-27: MIR-2 (limit holati) doimiy — uni done qilmaslik, yielded bilan tugatish.
+- 2026-11-28: Sifat hisoboti (_reviews/review-2026-11-27.md) bo'yicha parallel tuzatishlar: MIR-15 Sales, MIR-16 Marketing, MIR-17 Account Manager, MIR-18 Developer. Sayt real Telegram berilmaguncha e'lon qilinmaydi.
+- 2026-11-28: AI chatbot muddati: 7-14 kun.
+- 2026-11-28: Demo order bot (MIR-11) tayyor, 7 test o'tadi; limit sabab run to'xtagan, board Retry kerak.

@@ -21,9 +21,23 @@ Run:  python3 ~/.paperclip-studio/usage-guard.py          (loop every 2 min)
 import json, os, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
 
-API = "http://127.0.0.1:3100/api"
-COMPANY = "65b01705-7de8-420e-a997-eb23db33fa3d"
-CEO_ID = "555e3c65-577d-48a7-ae5f-1311f54c69bb"
+API = os.environ.get("GUARD_API", "http://127.0.0.1:3100/api")  # one advisor per Paperclip instance
+
+
+def _first_company_and_ceo():
+    """The instance's company and its CEO agent (each instance runs one company)."""
+    with urllib.request.urlopen(API + "/companies", timeout=30) as r:
+        companies = json.load(r)
+    if not companies:
+        raise ValueError("no company yet in this instance")  # the loop retries in 2 minutes
+    company = companies[0]["id"]
+    with urllib.request.urlopen(f"{API}/companies/{company}/agents", timeout=30) as r:
+        agents = json.load(r)
+    ceo = next((a["id"] for a in agents if a.get("role") == "ceo" or a["name"] == "CEO"), None)
+    return company, ceo
+
+
+COMPANY, CEO_ID = None, None  # resolved on the first check
 # shortcut: the limit is an estimate from two observed limit hits; adjust TARGET if reality differs.
 # Recalibrated 2026-11-26: the owner's Claude usage page showed ~50% used when agents had used ~2,980 units,
 # so the real 5-hour limit is ~6,000 units; earlier hits at ~4,300 also included the owner's own long chats.
@@ -31,7 +45,7 @@ TARGET = float(os.environ.get("GUARD_WINDOW_UNITS", 5200))
 UNITS_PER_AGENT_MIN = 25.0  # measured: one Sonnet agent run uses ~200 units over ~8 minutes
 WAKE_GAP = timedelta(minutes=20)  # at most one CEO wake per 20 minutes
 TZ = timezone(timedelta(hours=8))  # Asia/Kuala_Lumpur
-STATE = os.path.expanduser("~/.paperclip-studio/usage-guard-state.json")
+STATE = os.path.expanduser(os.environ.get("GUARD_STATE", "~/.paperclip-studio/usage-guard-state.json"))
 LIMIT_CODE = "native_provider_terminal_failed"
 STATUS_TITLE = "Claude limit holati (doimiy, avtomatik — yopmang)"
 
@@ -113,6 +127,7 @@ ADVICE = {
     "oxirgi": "OXIRGI 10%: faqat eng muhim bitta ish davom etsin. Yangi vazifa bermang, qolganini oyna yangilangandan "
               "keyingi rejaga yozing.",
     "tugadi": "TUGADI: limit tugagan. Hech narsa boshlamang, oyna yangilanishini kuting.",
+    "navbat": "NAVBAT: bu 5 soatlik oyna ikkinchi kompaniyaniki. Agentlar dam olmoqda va keyingi oynada o'zi ishga qaytadi.",
 }
 
 
@@ -126,6 +141,58 @@ def stalled(runs, now, status_issue_id):
                for i in issues)
 
 
+INSTANCE = sys.argv[sys.argv.index("--instance") + 1] if "--instance" in sys.argv else "default"
+OTHER = {"default": ("mirai", "http://127.0.0.1:3200/api"), "mirai": ("default", "http://127.0.0.1:3100/api")}[
+    "mirai" if INSTANCE == "mirai" else "default"]
+TURN_FILE = os.path.expanduser("~/.paperclip-studio/claude-turn.json")
+
+
+def other_up():
+    try:
+        with urllib.request.urlopen(OTHER[1] + "/health", timeout=3):
+            return True
+    except (urllib.error.URLError, OSError):
+        return False
+
+
+def next_owner(turn, window_start):
+    """Pure: who owns this 5-hour window. Windows alternate; the first one goes to the Startup Studio."""
+    if not turn:
+        return {"window_start": window_start, "owner": "default"}
+    if turn["window_start"] == window_start:
+        return turn
+    return {"window_start": window_start, "owner": "mirai" if turn["owner"] == "default" else "default"}
+
+
+def apply_turn(state, start, now):
+    """Both companies share one Claude account: they take turns by 5-hour window when both run.
+
+    Returns True when this instance is resting this window. Pauses/resumes only the agents it paused."""
+    turn = json.load(open(TURN_FILE)) if os.path.exists(TURN_FILE) else None
+    if start:
+        turn = next_owner(turn, start.isoformat())
+        json.dump(turn, open(TURN_FILE, "w"))
+    resting = bool(turn) and turn["owner"] != INSTANCE and other_up() \
+        and ts(turn["window_start"]) + timedelta(hours=5) > now
+    paused = state.setdefault("turn_paused", [])
+    agents = call("GET", f"/companies/{COMPANY}/agents")
+    if resting:
+        for a in agents:
+            if a["status"] not in ("paused",) and a["id"] not in paused:
+                call("POST", f"/agents/{a['id']}/pause", {})
+                paused.append(a["id"])
+    elif paused:
+        status = {a["id"]: a["status"] for a in agents}
+        for aid in paused:
+            if status.get(aid) == "paused":
+                try:
+                    call("POST", f"/agents/{aid}/resume", {})
+                except urllib.error.HTTPError:
+                    pass
+        paused.clear()
+    return resting
+
+
 def status_issue(state):
     if state.get("status_issue_id"):
         return state["status_issue_id"]
@@ -136,12 +203,19 @@ def status_issue(state):
 
 
 def check():
+    global COMPANY, CEO_ID
+    if not COMPANY or not CEO_ID:
+        COMPANY, CEO_ID = _first_company_and_ceo()
+        if not CEO_ID:
+            raise ValueError("no CEO agent yet in this instance")
     now = datetime.now(timezone.utc)
     state = json.load(open(STATE)) if os.path.exists(STATE) else {}
     runs = call("GET", f"/companies/{COMPANY}/heartbeat-runs?limit=200")
     runs = runs if isinstance(runs, list) else runs.get("runs", runs)
     start, until = window_info(runs, now)
     level, used, on_track, remaining, mins, par = assess(runs, now, start, until)
+    if apply_turn(state, start, now):
+        level = "navbat"  # the other company owns this 5-hour window
     local = lambda t: t.astimezone(TZ).strftime("%H:%M")
     reset = local(start + timedelta(hours=5)) if start else "noma'lum"
     advice = ADVICE[level].format(p=par)
@@ -162,7 +236,7 @@ def check():
                                            "status": "todo", "assigneeAgentId": CEO_ID})  # keep it open for the CEO
         state["last_update"] = now.isoformat()
     wake = None
-    if changed and level != "tugadi":
+    if changed and level not in ("tugadi", "navbat"):
         wake = f"Limit holati o'zgardi: {advice}"
     elif level in ("tezlashtir", "meyorida") and stalled(runs, now, issue):
         wake = ("Ish to'xtab qoldi: 30 daqiqadan beri hech bir agent ishlamayapti, lekin ochiq vazifalar va limit bor. "
@@ -190,6 +264,9 @@ def self_test():
     assert assess([], now, start, now + timedelta(minutes=30))[0] == "tugadi"
     late = now - timedelta(hours=4)  # 1 hour left, only 500 used -> catch up with more agents
     assert assess([run(10)] * 5, now, late, None)[5] >= 2
+    assert next_owner(None, "w1")["owner"] == "default"                       # first window: Startup Studio
+    assert next_owner({"window_start": "w1", "owner": "default"}, "w2")["owner"] == "mirai"
+    assert next_owner({"window_start": "w2", "owner": "mirai"}, "w2")["owner"] == "mirai"  # same window keeps owner
     print("self-test ok")
 
 
