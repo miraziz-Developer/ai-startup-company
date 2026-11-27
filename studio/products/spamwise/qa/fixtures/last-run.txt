@@ -1,0 +1,105 @@
+
+== prefilter-only / normal ==  spam=89 ham=87  catch=44.9%  FP=0.00% (0/87)  llmCalls=0
+  spam/plain                   23/32 correct
+  spam/lookalike               6/14 correct
+  spam/obfuscated-link         7/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   1/2 correct
+  spam/warmup                  0/8 correct
+  spam/llm-ontopic             0/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== prefilter-only / strict ==  spam=89 ham=87  catch=44.9%  FP=0.00% (0/87)  llmCalls=0
+  spam/plain                   23/32 correct
+  spam/lookalike               6/14 correct
+  spam/obfuscated-link         7/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   1/2 correct
+  spam/warmup                  0/8 correct
+  spam/llm-ontopic             0/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== prefilter-only / relaxed ==  spam=89 ham=87  catch=44.9%  FP=0.00% (0/87)  llmCalls=0
+  spam/plain                   23/32 correct
+  spam/lookalike               6/14 correct
+  spam/obfuscated-link         7/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   1/2 correct
+  spam/warmup                  0/8 correct
+  spam/llm-ontopic             0/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== mock-LLM oracle / normal ==  spam=89 ham=87  catch=80.9%  FP=0.00% (0/87)  llmCalls=72
+  spam/plain                   31/32 correct
+  spam/lookalike               14/14 correct
+  spam/obfuscated-link         14/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   1/2 correct
+  spam/warmup                  4/8 correct
+  spam/llm-ontopic             5/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== mock-LLM lazy(all not_spam) / normal ==  spam=89 ham=87  catch=19.1%  FP=0.00% (0/87)  llmCalls=72
+  spam/plain                   10/32 correct
+  spam/lookalike               2/14 correct
+  spam/obfuscated-link         4/15 correct
+  spam/forwarded               1/3 correct
+  spam/emoji                   0/2 correct
+  spam/warmup                  0/8 correct
+  spam/llm-ontopic             0/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== mock-LLM oracle / strict ==  spam=89 ham=87  catch=86.5%  FP=0.00% (0/87)  llmCalls=54
+  spam/plain                   31/32 correct
+  spam/lookalike               14/14 correct
+  spam/obfuscated-link         14/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   2/2 correct
+  spam/warmup                  8/8 correct
+  spam/llm-ontopic             5/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct
+
+== mock-LLM lazy(all not_spam) / strict ==  spam=89 ham=87  catch=44.9%  FP=0.00% (0/87)  llmCalls=54
+  spam/plain                   23/32 correct
+  spam/lookalike               6/14 correct
+  spam/obfuscated-link         7/15 correct
+  spam/forwarded               3/3 correct
+  spam/emoji                   1/2 correct
+  spam/warmup                  0/8 correct
+  spam/llm-ontopic             0/15 correct
+  ham/plain                    28/28 correct
+  ham/new-user                 15/15 correct
+  ham/looks-like-spam          29/29 correct
+  ham/mixed-script-legit       6/6 correct
+  ham/emoji                    6/6 correct
+  ham/mid-tenure               3/3 correct

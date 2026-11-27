@@ -1,0 +1,91 @@
+#!/bin/sh
+# AI Ofis boshqaruvi:  ofis start | ofis stop | ofis status | ofis log
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"  # the Mac app starts with a minimal PATH
+ROOT="$HOME/projects/ai_company"
+STUDIO="$HOME/.paperclip-studio"
+LOGS="$STUDIO/logs"
+URL="http://127.0.0.1:3100"
+mkdir -p "$LOGS"
+
+server_up() { curl -s -m 3 "$URL/api/health" >/dev/null 2>&1; }
+chrome_up() { curl -s -m 3 http://127.0.0.1:9447/json/version >/dev/null 2>&1; }
+# Launch the agents' Chrome through LaunchServices so macOS treats it as Chrome itself,
+# not as part of this app or a terminal (avoids repeated "access data from other apps" prompts).
+start_chrome() {
+  chrome_up && return 0
+  open -na "Google Chrome" --args --user-data-dir="$HOME/.paperclip-studio/chrome-profile" \
+    --remote-debugging-port=9447 --remote-debugging-address=127.0.0.1 --no-first-run --no-default-browser-check \
+    https://web.telegram.org/a/ https://www.instagram.com/ https://www.tiktok.com/
+  i=0; until chrome_up || [ $i -ge 15 ]; do sleep 1; i=$((i + 1)); done
+  chrome_up
+}
+guard_up() { pgrep -f "usage-guard.py" >/dev/null 2>&1; }
+
+case "$1" in
+  start)
+    if server_up; then
+      echo "Server allaqachon ishlayapti."
+    else
+      echo "Server ishga tushyapti (1-2 daqiqa)..."
+      (cd "$ROOT" && nohup pnpm dev >"$LOGS/server.log" 2>&1 &)
+      i=0
+      until server_up; do
+        i=$((i + 1))
+        if [ $i -gt 60 ]; then echo "Server 3 daqiqada ishga tushmadi. Xato: ofis log"; exit 1; fi
+        sleep 3
+      done
+      echo "Server tayyor."
+    fi
+    if guard_up; then
+      echo "Limit qo'riqchisi allaqachon ishlayapti."
+    else
+      nohup python3 "$STUDIO/usage-guard.py" >"$LOGS/guard.log" 2>&1 &
+      echo "Limit qo'riqchisi ishga tushdi."
+    fi
+    # Keep the Mac awake while the office runs (the screen may still turn off; closing the lid still sleeps).
+    pgrep -f "caffeinate -i -s" >/dev/null 2>&1 || { nohup caffeinate -i -s >/dev/null 2>&1 & echo "Kompyuter uxlab qolmaydi."; }
+    start_chrome && echo "Agentlar Chrome'i tayyor."
+    [ -z "$OFIS_NO_OPEN" ] && open "$URL/office.html?c=TES"  # the Mac app shows the office itself
+    echo "Hammasi ishlayapti. AI Ofis brauzerda ochildi."
+    ;;
+  stop)
+    pkill -f "usage-guard.py" && echo "Limit qo'riqchisi to'xtadi."
+    pkill -f "caffeinate -i -s" && echo "Kompyuter yana odatdagidek uxlashi mumkin."
+    pkill -f "scripts/dev-runner.ts watch"
+    pkill -f "scripts/dev-watch.ts"
+    # The server's `tsx watch` can outlive its parent; stop whatever listens on 3100 and its watcher.
+    for p in $(lsof -ti tcp:3100 -sTCP:LISTEN 2>/dev/null); do
+      parent=$(ps -o ppid= -p "$p" | tr -d ' ')
+      [ -n "$parent" ] && [ "$parent" -gt 1 ] && kill "$parent" 2>/dev/null
+      kill "$p" 2>/dev/null
+    done
+    i=0; while server_up && [ $i -lt 15 ]; do sleep 2; i=$((i + 1)); done
+    if server_up; then echo "Server hali javob beryapti, birozdan keyin qayta tekshiring: ofis status"; else echo "Server to'xtadi."; fi
+    echo "Ofis yopildi. Agentlarning tugallanmagan ishlari keyingi 'ofis start' da davom etadi."
+    ;;
+  chrome)
+    # Restart the agents' Chrome from this real terminal (it can read the Keychain; agent runs cannot).
+    if curl -s -m 3 http://127.0.0.1:9447/json/version >/dev/null 2>&1; then
+      (cd /tmp && node --input-type=module -e 'const v=await (await fetch("http://127.0.0.1:9447/json/version")).json();const w=new WebSocket(v.webSocketDebuggerUrl);w.onopen=()=>w.send(JSON.stringify({id:1,method:"Browser.close"}));w.onmessage=()=>process.exit(0);setTimeout(()=>process.exit(1),8000);')
+      i=0; while pgrep -f "remote-debugging-port=9447" >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done
+    fi
+    start_chrome && echo "Agentlar Chrome'i qayta ochildi."
+    ;;
+  status)
+    if server_up; then echo "Server: ishlayapti"; else echo "Server: o'chiq"; fi
+    if guard_up; then echo "Qo'riqchi: ishlayapti -> $(tail -1 "$LOGS/guard.log" 2>/dev/null)"; else echo "Qo'riqchi: o'chiq"; fi
+    server_up && curl -s "$URL/api/companies/65b01705-7de8-420e-a997-eb23db33fa3d/agents" \
+      | python3 -c "import json,sys;print('Agentlar: '+', '.join(a['name']+'='+a['status'] for a in json.load(sys.stdin)))"
+    ;;
+  log)
+    echo "== server (oxirgi 15 qator)"; tail -15 "$LOGS/server.log" 2>/dev/null
+    echo "== qo'riqchi (oxirgi 5 qator)"; tail -5 "$LOGS/guard.log" 2>/dev/null
+    ;;
+  *)
+    echo "Ishlatish:  ofis start   - hammasini yoqish va AI Ofisni ochish"
+    echo "            ofis stop    - hammasini o'chirish"
+    echo "            ofis chrome  - agentlar Chrome'ini qayta ochish (saytlar 'chiqib ketgan' bo'lsa)"
+    echo "            ofis status  - nima ishlayotganini ko'rish"
+    echo "            ofis log     - xato bo'lsa, loglarni ko'rish"
+    ;;
+esac

@@ -1,0 +1,15 @@
+{
+  "name": "spamwise",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": { "bindings": [{ "name": "SPAMWISE", "class_name": "Spamwise" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Spamwise"] }],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "LLM_PROVIDER": "none",
+    "LLM_DAILY_CAP": "0",
+    "OPERATOR_IDS": "8707411176",
+    "SALES_CONTACT": "ai_start_up_tech"
+  }
+}

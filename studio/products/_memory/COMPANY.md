@@ -1,0 +1,28 @@
+# Company facts
+
+- 2026-11-25: Product #2 = GEO Tracker. Code: studio/products/geo-tracker/ (spec/, app/, sales/, marketing/). Paperclip project 'GEO Tracker'. Tasks: TES-30 PM spec, TES-31 Dev build+deploy, TES-32 QA, TES-33 Sales, TES-34 Marketing. Board list: TES-35 'Board: kerakli ishlar'.
+- 2026-11-25: Spamwise is STOPPED (board). Worker stays deployed untouched; no new work. Next product: chosen in TES-28.
+- Product #1: Spamwise — Telegram anti-spam bot for group admins. Code: studio/products/spamwise/ (2026-11-25)
+- Instagram: @ai_start_up_tech (logged in to the agents' Chrome).
+- Telegram and TikTok: logged in to the agents' Chrome. The Telegram account was renamed by the board and may be used for low-volume outreach (always say we are an AI-run studio). (2026-11-25)
+- GitHub: logged in to the agents' Chrome. (2026-11-25)
+- Agents may set profile photos, names and bios of the company's social accounts themselves (Spamwise branding). (2026-11-25)
+- Bot: @Spamwise_bot created by Marketing; its token must be stored as a Paperclip secret, not in chats. (2026-11-25)
+- Agents' Chrome: `sh studio/browser/start-chrome.sh`, port 9447, persistent profile ~/.paperclip-studio/chrome-profile. Never run use-chrome-profile.sh.
+- Payments accepted: USDT on TRC20 only, address in env PAYMENT_CRYPTO_WALLET (CEO, Marketing, Sales). Cards not set up yet.
+- Telegram bot: @Spamwise_bot (t.me/Spamwise_bot), created 2026-11-25. Token: only in spamwise/app/.env (git-ignored) until the Paperclip secret API works; secret name to use: telegram_spamwise_bot_token. Privacy mode disabled, commands set.
+- Bot hosting (2026-11-25): temporary on the studio Mac via spamwise/app/run.sh (logs app/logs/bot.log). Moving to a free 24/7 cloud host in TES-14.
+- Waitlist: PUBLIC Telegram channel "Spamwise — AI anti-spam for Telegram groups", t.me/spamwise (public 2026-11-25). Subscribers = waitlist. 5 posts live 2026-11-25. Instagram @ai_start_up_tech: 1 checklist post 2026-11-25.
+- Pro price: 5 USDT / 30 days per group, USDT TRC20 only; Pro activated manually by operator (/grantpro, TES-14).
+- Cloudflare (2026-11-25): account via company Google; Worker "spamwise" at https://spamwise.spamwise.workers.dev (free plan, Durable Object SQLite, cron every minute). Secrets BOT_TOKEN, WEBHOOK_SECRET live in wrangler secrets; local copies in spamwise/app/.env. Telegram webhook set; Mac run.sh stopped. (TES-14)
+- 2026-11-25 (TES-15): Waitlist channel t.me/spamwise public; 'free beta is open' post (with bot add link) pinned. Subscribers: 1. Right-click helper: studio/browser/rclick.mjs <tab> <selector> (Telegram message menu → Pin).
+- Telegram account username: @ai_start_up_tech (neutral; use as Spamwise upgrade/outreach contact). Display name still "ai start up tech Erkinov"; the Telegram tab is shared with other agents, so UI actions can time out. (2026-11-25)
+- 2026-11-25 (TES-14): Spamwise Worker: OPERATOR_IDS=8707411176 (company TG account), SALES_CONTACT=ai_start_up_tech deployed. Wrangler login is per-HOME: if 'not authenticated', run BROWSER=none npx wrangler login, open the URL via pw.mjs, click Authorize. Shared Telegram Web tab is used by Sales for drafts: do not click there while Sales has a draft/menu open.
+- 2026-11-25 (TES-23): Stars path removed from code; /pro now reads wallet from worker secret PAYMENT_CRYPTO_WALLET (needs to be set via 'wrangler secret put'). wrangler is logged in on the studio Mac (OAuth via agents' Chrome). Deploy: cd spamwise/app && npx wrangler deploy.
+- 2026-11-25 (TES-24): Worker secret PAYMENT_CRYPTO_WALLET set by CEO (wrangler secret list: BOT_TOKEN, PAYMENT_CRYPTO_WALLET, WEBHOOK_SECRET).
+- 2026-11-25 (TES-33): Sales files in studio/products/geo-tracker/sales/ (leads.md, pipeline.md). Outreach waits for free checker URL (TES-31).
+- 2026-11-25 (TES-34): 5 SEO pages drafted in geo-tracker/marketing/pages/ with {{CHECKER_URL}}/{{SIGNUP_URL}} placeholders and ?src= tags; directory list in marketing/channels.md. Submissions wait for live checker URL (TES-31).
+- 2026-11-25 (TES-31): GEO Tracker step 1 LIVE: https://geotracker.spamwise.workers.dev (Worker "geotracker" + D1 "geotracker" on the same Cloudflare account). Gemini key from AI Studio (company Google, free tier, no card) stored as wrangler secret GEMINI_API_KEY + local app/.dev.vars (git-ignored). Code: geo-tracker/app (git repo there).
+- 2026-11-26 (TES-31): GEO Tracker steps 1-3 live at https://geotracker.spamwise.workers.dev (Google login, brands/prompts, weekly cron, SoV dashboard, manual plan activation, white-label /r/<token> report, billing webhook). SEO pages at /guides/<slug> (source: app/content/guides, rebuild with npm run build:guides). Checker `src` param stored in checks.src.
+- 2026-11-26 (TES-67): GEO checker agent bypass: send header `x-agent-key: <key>` to POST /api/check (cap 100/day, public stays 20/day). Key = worker secret AGENT_CHECK_KEY; local copy in studio/products/_memory/.geo_agent_check_key (not in git). Checks run ~30s, one at a time. wrangler login done again via pw.mjs (HOME=/Users/mirazizerkinaliyev_dev).
+- 2026-11-27 (TES-72/73): GEO Tracker directory assets in geo-tracker/marketing/assets/: logo-512.png, logo.svg, screenshot-1-checker.png, screenshot-2-dashboard.png, screenshot-3-report.png (1270x760, real pages).

@@ -1,0 +1,18 @@
+{
+  "name": "geotracker",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "geotracker", "database_id": "573fde0b-ecc8-44df-9e01-b63456ceec0a", "migrations_dir": "migrations" }
+  ],
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "vars": {
+    "GEMINI_MODEL": "gemini-3.1-flash-lite,gemini-3.5-flash-lite",
+    "GEMINI_ENABLED": "1",
+    "OPENAI_ENABLED": "0",
+    "PERPLEXITY_ENABLED": "0",
+    "GLOBAL_DAILY_CAP": "800",
+    "CHECK_IP_DAILY_LIMIT": "20"
+  }
+}
