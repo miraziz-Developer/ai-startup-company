@@ -1,0 +1,21 @@
+{
+  "name": "spamwise",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Hosted AI anti-spam bot for Telegram groups (MVP)",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test test/*.test.js",
+    "eval": "node eval/run.js",
+    "gen-eval": "node eval/gen.js",
+    "dev:worker": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.168.0"
+  }
+}

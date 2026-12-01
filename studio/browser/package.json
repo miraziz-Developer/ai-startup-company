@@ -1,0 +1,9 @@
+{
+  "name": "studio-browser",
+  "private": true,
+  "type": "module",
+  "description": "Lets Paperclip agents drive the dedicated agents' Chrome profile over CDP.",
+  "dependencies": {
+    "playwright-core": "1.62.1"
+  }
+}

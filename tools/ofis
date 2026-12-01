@@ -1,0 +1,109 @@
+#!/bin/sh
+# AI office control for one Paperclip instance:
+#   ofis start | stop | status | chrome | log            -> Startup Studio (default instance)
+#   OFIS_INSTANCE=mirai ofis start | ...  (alias: mirai)  -> MirAI AI IT company
+# Each instance has its own server port, database, agents' Chrome, limit advisor and logs,
+# and `stop` touches only its own processes.
+export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"  # the Mac apps start with a minimal PATH
+ROOT="$HOME/projects/ai_company"
+STUDIO="$HOME/.paperclip-studio"
+INSTANCE="${OFIS_INSTANCE:-default}"
+case "$INSTANCE" in
+  mirai)
+    NAME="MirAI"; PORT=3200; CDP=9448; HOME_DIR="$STUDIO/mirai"
+    CHROME_URLS="https://web.telegram.org/a/ https://www.instagram.com/ https://www.linkedin.com/"
+    ;;
+  *)
+    INSTANCE=default; NAME="Startup Studio"; PORT=3100; CDP=9447; HOME_DIR="$STUDIO"
+    CHROME_URLS="https://web.telegram.org/a/ https://www.instagram.com/ https://www.tiktok.com/"
+    ;;
+esac
+LOGS="$HOME_DIR/logs"
+PROFILE="$HOME_DIR/chrome-profile"
+URL="http://127.0.0.1:$PORT"
+mkdir -p "$LOGS"
+
+server_up() { curl -s -m 3 "$URL/api/health" >/dev/null 2>&1; }
+chrome_up() { curl -s -m 3 "http://127.0.0.1:$CDP/json/version" >/dev/null 2>&1; }
+guard_up() { pgrep -f "usage-guard.py --instance $INSTANCE" >/dev/null 2>&1; }
+company_id() { curl -s -m 5 "$URL/api/companies" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d[0]['id'] if d else '')" 2>/dev/null; }
+
+# Launch the agents' Chrome through LaunchServices so macOS treats it as Chrome itself,
+# not as part of this app or a terminal (avoids repeated "access data from other apps" prompts).
+start_chrome() {
+  chrome_up && return 0
+  # shellcheck disable=SC2086
+  open -na "Google Chrome" --args --user-data-dir="$PROFILE" --remote-debugging-port="$CDP" \
+    --remote-debugging-address=127.0.0.1 --no-first-run --no-default-browser-check $CHROME_URLS
+  i=0; until chrome_up || [ $i -ge 15 ]; do sleep 1; i=$((i + 1)); done
+  chrome_up
+}
+
+case "$1" in
+  start)
+    if server_up; then
+      echo "$NAME serveri allaqachon ishlayapti."
+    else
+      echo "$NAME serveri ishga tushyapti (1-2 daqiqa)..."
+      (cd "$ROOT" && PAPERCLIP_INSTANCE_ID="$INSTANCE" PORT="$PORT" nohup pnpm dev >"$LOGS/server.log" 2>&1 &)
+      i=0
+      until server_up; do
+        i=$((i + 1))
+        if [ $i -gt 60 ]; then echo "Server 3 daqiqada ishga tushmadi. Xato: ofis log"; exit 1; fi
+        sleep 3
+      done
+      echo "Server tayyor."
+    fi
+    if guard_up; then
+      echo "Limit maslahatchisi allaqachon ishlayapti."
+    else
+      GUARD_API="$URL/api" GUARD_STATE="$HOME_DIR/usage-guard-state.json" \
+        nohup python3 "$STUDIO/usage-guard.py" --instance "$INSTANCE" >"$LOGS/guard.log" 2>&1 &
+      echo "Limit maslahatchisi ishga tushdi."
+    fi
+    # Keep the Mac awake while any office runs (the screen may still turn off; closing the lid still sleeps).
+    pgrep -f "caffeinate -i -s" >/dev/null 2>&1 || { nohup caffeinate -i -s >/dev/null 2>&1 & echo "Kompyuter uxlab qolmaydi."; }
+    start_chrome && echo "Agentlar Chrome'i tayyor."
+    [ -z "$OFIS_NO_OPEN" ] && open "$URL/office.html"  # the Mac apps show the office themselves
+    echo "$NAME ishlayapti."
+    ;;
+  stop)
+    pkill -f "usage-guard.py --instance $INSTANCE" && echo "Limit maslahatchisi to'xtadi."
+    # Stop only this instance: whatever listens on its port, plus its `tsx watch` parent.
+    for p in $(lsof -ti "tcp:$PORT" -sTCP:LISTEN 2>/dev/null); do
+      parent=$(ps -o ppid= -p "$p" | tr -d ' ')
+      [ -n "$parent" ] && [ "$parent" -gt 1 ] && kill "$parent" 2>/dev/null
+      kill "$p" 2>/dev/null
+    done
+    i=0; while server_up && [ $i -lt 15 ]; do sleep 2; i=$((i + 1)); done
+    if server_up; then echo "Server hali javob beryapti, birozdan keyin qayta tekshiring: ofis status"; else echo "$NAME serveri to'xtadi."; fi
+    # Let the Mac sleep again only when no office is running.
+    other=3100; [ "$PORT" = 3100 ] && other=3200
+    curl -s -m 3 "http://127.0.0.1:$other/api/health" >/dev/null 2>&1 || { pkill -f "caffeinate -i -s" && echo "Kompyuter yana odatdagidek uxlashi mumkin."; }
+    echo "$NAME dam olyapti. Tugallanmagan ishlar keyingi start'da davom etadi."
+    ;;
+  chrome)
+    # Restart the agents' Chrome from this real terminal (it can read the Keychain; agent runs cannot).
+    if chrome_up; then
+      (cd /tmp && CDP="$CDP" node --input-type=module -e 'const v=await (await fetch(`http://127.0.0.1:${process.env.CDP}/json/version`)).json();const w=new WebSocket(v.webSocketDebuggerUrl);w.onopen=()=>w.send(JSON.stringify({id:1,method:"Browser.close"}));w.onmessage=()=>process.exit(0);setTimeout(()=>process.exit(1),8000);')
+      i=0; while pgrep -f "remote-debugging-port=$CDP" >/dev/null 2>&1 && [ $i -lt 20 ]; do sleep 0.5; i=$((i + 1)); done
+    fi
+    start_chrome && echo "Agentlar Chrome'i qayta ochildi."
+    ;;
+  status)
+    if server_up; then echo "$NAME serveri: ishlayapti"; else echo "$NAME serveri: o'chiq"; fi
+    if guard_up; then echo "Limit: $(tail -1 "$LOGS/guard.log" 2>/dev/null)"; else echo "Limit maslahatchisi: o'chiq"; fi
+    if server_up; then
+      c=$(company_id)
+      [ -n "$c" ] && curl -s "$URL/api/companies/$c/agents" \
+        | python3 -c "import json,sys;print('Agentlar: '+', '.join(a['name']+'='+a['status'] for a in json.load(sys.stdin)))"
+    fi
+    ;;
+  log)
+    echo "== server (oxirgi 15 qator)"; tail -15 "$LOGS/server.log" 2>/dev/null
+    echo "== limit maslahatchisi (oxirgi 5 qator)"; tail -5 "$LOGS/guard.log" 2>/dev/null
+    ;;
+  *)
+    echo "$NAME:  start | stop | status | chrome | log"
+    ;;
+esac
